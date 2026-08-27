@@ -1,8 +1,13 @@
 /* Service worker: кладёт всю инструкцию в кэш, чтобы она открывалась без интернета.
-   Список ASSETS и номер VERSION проставляет build.py — руками не правим. */
+   Списки SHELL/MEDIA и номер VERSION проставляет build.py — руками не правим.
+
+   Оболочка (html/css/js/индекс) кэшируется на установке — это быстро, и worker сразу
+   берёт страницу под контроль. Страницы инструкции докачиваются уже после активации,
+   фоном и в несколько потоков, с отчётом о прогрессе. Иначе первые полминуты сайт
+   работал бы вообще без офлайна. */
 const VERSION = 'v2';
 const CACHE = 'plita-' + VERSION;
-const ASSETS = [
+const SHELL = [
   "./",
   "./index.html",
   "./app.css",
@@ -11,7 +16,9 @@ const ASSETS = [
   "./manifest.webmanifest",
   "./icons/icon-180.png",
   "./icons/icon-192.png",
-  "./icons/icon-512.png",
+  "./icons/icon-512.png"
+];
+const MEDIA = [
   "./pages/p01.webp",
   "./pages/p02.webp",
   "./pages/p03.webp",
@@ -85,18 +92,13 @@ const ASSETS = [
   "./thumbs/t35.webp",
   "./thumbs/t36.webp"
 ];
+const POOL = 6;   // одновременных загрузок
 
 self.addEventListener('install', (e) => {
   e.waitUntil((async () => {
     const cache = await caches.open(CACHE);
-    let done = 0;
-    // По одному файлу, чтобы показывать прогресс и не падать целиком из-за одного 404.
-    for (const url of ASSETS) {
-      try { await cache.add(new Request(url, { cache: 'reload' })); } catch (err) {}
-      done++;
-      if (done % 4 === 0 || done === ASSETS.length) notify(done, ASSETS.length);
-    }
-    self.skipWaiting();
+    await Promise.all(SHELL.map((u) => cache.add(new Request(u, { cache: 'reload' })).catch(() => {})));
+    await self.skipWaiting();
   })());
 });
 
@@ -105,8 +107,31 @@ self.addEventListener('activate', (e) => {
     const keys = await caches.keys();
     await Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)));
     await self.clients.claim();
+    e.waitUntil(precacheMedia());
   })());
 });
+
+async function precacheMedia() {
+  const cache = await caches.open(CACHE);
+  const todo = [];
+  for (const url of MEDIA) {
+    if (!(await cache.match(url))) todo.push(url);
+  }
+  const total = MEDIA.length;
+  let done = total - todo.length;
+  if (!todo.length) { notify(done, total); return; }
+
+  let i = 0;
+  await Promise.all(Array.from({ length: POOL }, async () => {
+    while (i < todo.length) {
+      const url = todo[i++];
+      try { await cache.add(new Request(url, { cache: 'reload' })); } catch (err) { /* добьём в следующий раз */ }
+      done++;
+      if (done % 3 === 0 || done === total) notify(done, total);
+    }
+  }));
+  notify(total, total);
+}
 
 self.addEventListener('fetch', (e) => {
   const req = e.request;
@@ -120,14 +145,21 @@ self.addEventListener('fetch', (e) => {
       if (res.ok) (await caches.open(CACHE)).put(req, res.clone());
       return res;
     } catch (err) {
-      // Офлайн и файла нет в кэше — отдаём стартовую страницу, если это навигация.
+      // Офлайн и файла нет в кэше — на навигацию отдаём стартовую страницу.
       if (req.mode === 'navigate') {
         const shell = await caches.match('./index.html');
         if (shell) return shell;
       }
-      return new Response('Офлайн', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+      return new Response('Офлайн', {
+        status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+      });
     }
   })());
+});
+
+// Страница может попросить свежий отчёт (например, сразу после загрузки).
+self.addEventListener('message', (e) => {
+  if (e.data && e.data.type === 'status') precacheMedia();
 });
 
 async function notify(done, total) {

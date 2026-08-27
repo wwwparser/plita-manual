@@ -160,23 +160,25 @@ def main() -> None:
 
 
 def bump_sw(page_count: int) -> None:
-    """Подставляет в service worker актуальный список файлов и новую версию кэша."""
+    """Подставляет в service worker актуальные списки файлов и новую версию кэша."""
     sw = DOCS / "sw.js"
     if not sw.exists():
         return
-    assets = ["./", "./index.html", "./app.css", "./app.js",
-              "./search-index.json", "./manifest.webmanifest",
-              "./icons/icon-180.png", "./icons/icon-192.png", "./icons/icon-512.png"]
-    assets += [f"./pages/p{n:02d}.webp" for n in range(1, page_count + 1)]
-    assets += [f"./thumbs/t{n:02d}.webp" for n in range(1, page_count + 1)]
+    shell = ["./", "./index.html", "./app.css", "./app.js",
+             "./search-index.json", "./manifest.webmanifest",
+             "./icons/icon-180.png", "./icons/icon-192.png", "./icons/icon-512.png"]
+    media = [f"./pages/p{n:02d}.webp" for n in range(1, page_count + 1)]
+    media += [f"./thumbs/t{n:02d}.webp" for n in range(1, page_count + 1)]
 
     src = sw.read_text(encoding="utf-8")
-    src = re.sub(r"const ASSETS = \[[^\]]*\];",
-                 "const ASSETS = " + json.dumps(assets, indent=2) + ";", src, flags=re.S)
+    src = re.sub(r"const SHELL = \[[^\]]*\];",
+                 "const SHELL = " + json.dumps(shell, indent=2) + ";", src, flags=re.S)
+    src = re.sub(r"const MEDIA = \[[^\]]*\];",
+                 "const MEDIA = " + json.dumps(media, indent=2) + ";", src, flags=re.S)
     ver = int(re.search(r"const VERSION = '(?:v)?(\d+)'", src).group(1)) + 1
     src = re.sub(r"const VERSION = '(?:v)?\d+'", f"const VERSION = 'v{ver}'", src)
     sw.write_text(src, encoding="utf-8")
-    print(f"  sw.js: {len(assets)} файлов в прекэше, версия v{ver}")
+    print(f"  sw.js: оболочка {len(shell)} + страницы {len(media)}, версия v{ver}")
 
 
 if __name__ == "__main__":

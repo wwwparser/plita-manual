@@ -5,7 +5,7 @@
    берёт страницу под контроль. Страницы инструкции докачиваются уже после активации,
    фоном и в несколько потоков, с отчётом о прогрессе. Иначе первые полминуты сайт
    работал бы вообще без офлайна. */
-const VERSION = 'v2';
+const VERSION = 'v3';
 const CACHE = 'plita-' + VERSION;
 const SHELL = [
   "./",
@@ -107,7 +107,9 @@ self.addEventListener('activate', (e) => {
     const keys = await caches.keys();
     await Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)));
     await self.clients.claim();
-    e.waitUntil(precacheMedia());
+    // Держим worker живым, пока идёт докачка. Страница уже под контролем —
+    // повторный e.waitUntil() здесь вызвать нельзя, событие уже обрабатывается.
+    await precacheMedia();
   })());
 });
 

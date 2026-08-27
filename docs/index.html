@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Плита Gorenje — инструкция</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="description" content="Инструкция по эксплуатации плиты Gorenje GEIT5C61XPG — читалка с зумом, поиском и офлайн-режимом">
+<meta name="theme-color" content="#16181d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Плита">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icons/icon-180.png">
+<link rel="icon" href="./icons/icon-192.png">
+<link rel="stylesheet" href="./app.css">
+</head>
+<body>
+
+<header id="bar">
+  <button class="ico" id="btn-menu" aria-label="Оглавление">
+    <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+  </button>
+  <button class="ico" id="btn-search" aria-label="Поиск">
+    <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+  </button>
+  <div id="title">
+    <b>Gorenje GEIT5C61XPG</b>
+    <span>инструкция по эксплуатации</span>
+  </div>
+  <div id="pageno" aria-live="polite">1 / 36</div>
+  <button class="ico" id="btn-night" aria-label="Ночной режим">
+    <svg viewBox="0 0 24 24"><path d="M20 14.5A8.2 8.2 0 0 1 9.5 4 8.3 8.3 0 1 0 20 14.5z"/></svg>
+  </button>
+</header>
+
+<main id="viewer">
+  <div id="track"></div>
+</main>
+
+<div id="zoombox">
+  <button id="z-out" aria-label="Уменьшить">−</button>
+  <button id="z-fit" aria-label="По ширине экрана">100%</button>
+  <button id="z-in" aria-label="Увеличить">+</button>
+</div>
+
+<div id="progress"><i></i><span>Сохраняю инструкцию для офлайна…</span></div>
+
+<!-- Панель: оглавление и миниатюры -->
+<section class="sheet" id="sheet-menu" hidden>
+  <div class="sheet-head">
+    <div class="tabs">
+      <button class="tab is-on" data-tab="toc">Разделы</button>
+      <button class="tab" data-tab="thumbs">Страницы</button>
+    </div>
+    <button class="close" data-close>Готово</button>
+  </div>
+  <div class="sheet-body">
+    <ol id="toc"></ol>
+    <div id="thumbs" hidden></div>
+    <footer class="sheet-foot">
+      <span id="offline-state">Проверяю офлайн-копию…</span>
+      <a href="./manual.pdf" download>Скачать PDF</a>
+    </footer>
+  </div>
+</section>
+
+<!-- Панель: поиск -->
+<section class="sheet" id="sheet-search" hidden>
+  <div class="sheet-head">
+    <input id="q" type="search" placeholder="Поиск по инструкции" autocomplete="off"
+           autocorrect="off" autocapitalize="off" enterkeyhint="search">
+    <button class="close" data-close>Отмена</button>
+  </div>
+  <div class="sheet-body">
+    <p id="q-hint">Например: <button class="chip">блокировка от детей</button>
+      <button class="chip">Aqua Clean</button>
+      <button class="chip">таймер</button>
+      <button class="chip">неисправность</button></p>
+    <ul id="results"></ul>
+  </div>
+</section>
+
+<!-- Подсказка «добавить на домашний экран» (только в Safari, не в standalone) -->
+<div id="a2hs" hidden>
+  <p><b>Добавьте инструкцию на экран «Домой»</b><br>
+     Кнопка <svg viewBox="0 0 24 24" class="share"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 13v6a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-6"/></svg>
+     внизу Safari → «На экран “Домой”».</p>
+  <button id="a2hs-x" aria-label="Закрыть">✕</button>
+</div>
+
+<script src="./app.js"></script>
+</body>
+</html>

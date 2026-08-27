@@ -155,7 +155,7 @@ body.night .page { filter: invert(1) hue-rotate(180deg); }
 
 /* ---------- Подсказка про иконку ---------- */
 #a2hs {
-  position: fixed; z-index: 50; left: 10px; right: 10px;
+  position: fixed; z-index: 35;   /* ниже выдвижных панелей, чтобы их не перекрывать */ left: 10px; right: 10px;
   bottom: calc(12px + env(safe-area-inset-bottom));
   display: flex; gap: 8px; align-items: flex-start;
   background: #21242c; border: 1px solid var(--line); border-radius: 14px;

@@ -9,6 +9,11 @@
   --bar: 52px;
   --top: calc(var(--bar) + env(safe-area-inset-top));
   --z: 1;                       /* текущий масштаб страниц */
+  --cols: 1;                    /* страниц в ряду: 2 на планшете лёжа */
+  --gtc: 1fr;                   /* то же для grid-template-columns */
+  --gap: 8px;
+  --side-l: env(safe-area-inset-left);
+  --side-r: env(safe-area-inset-right);
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -27,7 +32,8 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 /* ---------- Верхняя панель ---------- */
 #bar {
   position: fixed; inset: 0 0 auto 0; z-index: 30;
-  height: var(--top); padding: env(safe-area-inset-top) 6px 0;
+  height: var(--top);
+  padding: env(safe-area-inset-top) calc(6px + var(--side-r)) 0 calc(6px + var(--side-l));
   display: flex; align-items: center; gap: 2px;
   background: rgba(22, 24, 29, .88);
   backdrop-filter: saturate(160%) blur(14px);
@@ -55,12 +61,19 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
   overflow: auto; -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
   touch-action: pan-x pan-y;
-  padding-bottom: calc(28px + env(safe-area-inset-bottom));
+  padding: 0 var(--side-r) calc(28px + env(safe-area-inset-bottom)) var(--side-l);
 }
-#track { width: calc(100% * var(--z)); }
+#track {
+  width: calc(100% * var(--z));
+  margin: 0 auto;                 /* на широком экране лента стоит по центру */
+  display: grid;
+  grid-template-columns: var(--gtc);
+  gap: var(--gap);
+  align-content: start;
+}
 .page {
   display: block; width: 100%; height: auto;
-  margin: 0 0 8px; background: #fff;
+  margin: 0; background: #fff;
   box-shadow: 0 1px 6px rgba(0, 0, 0, .5);
 }
 .page[data-src] { background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3C/svg%3E"); }
@@ -165,3 +178,53 @@ body.night .page { filter: invert(1) hue-rotate(180deg); }
 #a2hs p { margin: 0; flex: 1; }
 #a2hs .share { display: inline-block; width: 15px; height: 15px; vertical-align: -3px; }
 #a2hs button { background: none; border: 0; color: var(--dim); font-size: 16px; padding: 0 4px; }
+
+/* ================= Адаптация под размер экрана =================
+   Три случая:
+   1) телефон (в любой ориентации) — страница на всю ширину, читаем прокруткой;
+   2) планшет стоя — страница целиком помещается в высоту, стоит по центру;
+   3) планшет лёжа — две страницы рядом, как разворот книги.
+   Порог «планшета» — 700 px по обеим сторонам сразу: иначе iPhone Pro Max,
+   повёрнутый набок (932 px в ширину, но 430 в высоту), тоже считался бы планшетом
+   и получил бы крошечную страницу по центру. */
+
+/* Соотношение сторон страницы A5: 420/595 = 0.706. */
+@media (min-width: 700px) and (min-height: 700px) {
+  :root { --pw: calc((100vh - var(--top) - 26px) * 0.706); }
+  #track {
+    max-width: calc((var(--pw) * var(--cols) + var(--gap) * (var(--cols) - 1)) * var(--z));
+  }
+  #viewer { padding-top: 12px; }
+}
+@supports (height: 100dvh) {
+  @media (min-width: 700px) and (min-height: 700px) {
+    :root { --pw: calc((100dvh - var(--top) - 26px) * 0.706); }
+  }
+}
+@media (min-width: 700px) and (min-height: 700px) and (orientation: landscape) {
+  :root { --cols: 2; --gtc: 1fr 1fr; }
+}
+
+/* Узкие телефоны (iPhone SE и прочие 320–374 px): подпись в шапке не влезает. */
+@media (max-width: 374px) {
+  :root { --bar: 48px; }
+  #title span { display: none; }
+  #title b { font-size: 12px; }
+  .ico { width: 36px; }
+  #pageno { font-size: 11px; padding: 2px 6px; }
+}
+
+/* Телефон лёжа: шапка ниже, чтобы не съедать и без того малую высоту. */
+@media (max-height: 460px) and (orientation: landscape) {
+  :root { --bar: 42px; }
+  #title span { display: none; }
+}
+
+/* На широком экране содержимое панелей не растягиваем во всю ширину. */
+@media (min-width: 700px) {
+  #toc, #results, #q-hint, .sheet-foot { max-width: 760px; margin-left: auto; margin-right: auto; }
+  #thumbs { max-width: 1120px; margin: 0 auto;
+            grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
+  .sheet-head { padding: 0 max(10px, calc((100% - 780px) / 2)); }
+  #zoombox { right: calc(16px + var(--side-r)); }
+}

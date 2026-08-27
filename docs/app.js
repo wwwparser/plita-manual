@@ -9,7 +9,7 @@ const LS = 'plita-manual';
 const MIN_Z = 1, MAX_Z = 6, STEP = 1.5, DBL_Z = 2.6;
 let data = null;         // содержимое search-index.json
 let zoom = 1;
-let current = 1;
+let current = 0;   // 0 = подпись ещё не рисовали, иначе первый разворот не отметится
 
 /* ================= загрузка и разметка страниц ================= */
 
@@ -67,15 +67,17 @@ function setZoom(z, fx, fy) {
   fx = fx === undefined ? r.width / 2 : fx - r.left;
   fy = fy === undefined ? r.height / 2 : fy - r.top;
 
-  const w0 = track.offsetWidth, h0 = track.offsetHeight;
-  const cx = (viewer.scrollLeft + fx) / w0;
+  // На планшете лента уже экрана и стоит по центру, поэтому учитываем её отступ слева —
+  // иначе при зуме картинка уезжает вбок.
+  const w0 = track.offsetWidth, h0 = track.offsetHeight, l0 = track.offsetLeft;
+  const cx = (viewer.scrollLeft + fx - l0) / w0;
   const cy = (viewer.scrollTop + fy) / h0;
 
   zoom = z;
   document.documentElement.style.setProperty('--z', z);
 
-  const w1 = track.offsetWidth, h1 = track.offsetHeight; // чтение форсирует пересчёт
-  viewer.scrollLeft = cx * w1 - fx;
+  const w1 = track.offsetWidth, h1 = track.offsetHeight, l1 = track.offsetLeft; // форсирует пересчёт
+  viewer.scrollLeft = cx * w1 + l1 - fx;
   viewer.scrollTop = cy * h1 - fy;
 
   $('#z-fit').textContent = Math.round(z * 100) + '%';
@@ -144,24 +146,49 @@ function updatePageNo() {
   if (!data) return;
   const mid = viewer.scrollTop + viewer.clientHeight * 0.4;
   const imgs = track.children;
-  let n = 1;
-  for (let i = 0; i < imgs.length; i++) {
-    if (imgs[i].offsetTop <= mid) n = i + 1; else break;
+  let i = 0;
+  for (let k = 0; k < imgs.length; k++) {
+    if (imgs[k].offsetTop <= mid) i = k; else break;
   }
-  if (n !== current) {
-    current = n;
-    $('#pageno').textContent = n + ' / ' + data.pageCount;
-    markThumb();
-    save();
-  }
+  // На развороте (две страницы в ряду) текущей считаем левую из пары.
+  const top = imgs[i].offsetTop;
+  while (i > 0 && imgs[i - 1].offsetTop === top) i--;
+
+  const n = i + 1;
+  if (n === current) return;
+  current = n;
+
+  const pair = imgs[i + 1] && imgs[i + 1].offsetTop === top;
+  $('#pageno').textContent = (pair ? n + '–' + (n + 1) : n) + ' / ' + data.pageCount;
+  markThumb();
+  save();
 }
 
 function goTo(n, smooth) {
   const el = document.getElementById('p' + n);
   if (!el) return;
   closeSheets();
-  viewer.scrollTo({ top: el.offsetTop, behavior: smooth ? 'smooth' : 'auto' });
+  // Ждём кадр: панель только что закрылась, размеры ленты ещё не пересчитаны.
+  requestAnimationFrame(() => {
+    viewer.scrollTo({ top: el.offsetTop, behavior: smooth ? 'smooth' : 'auto' });
+  });
 }
+
+/* Поворот экрана меняет и ширину страницы, и число колонок — иначе после поворота
+   читатель оказывается в произвольном месте инструкции. Возвращаем его на ту же страницу. */
+let rotTimer;
+const onResize = () => {
+  clearTimeout(rotTimer);
+  const keep = current;
+  rotTimer = setTimeout(() => {
+    const el = document.getElementById('p' + keep);
+    if (el) viewer.scrollTop = el.offsetTop;
+    current = 0;          // сбрасываем, чтобы подпись перерисовалась под новую раскладку
+    updatePageNo();
+  }, 180);
+};
+addEventListener('resize', onResize);
+addEventListener('orientationchange', onResize);
 
 /* ================= оглавление и миниатюры ================= */
 
